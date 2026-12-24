@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 
 interface Props {
     appName: string;
@@ -180,6 +180,14 @@ function Dashboard({ appName }: Props) {
                                 >
                                     ♧
                                     <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-violet-500" />
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => router.post('/logout')}
+                                    className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700"
+                                >
+                                    Sign Out
                                 </button>
                             </div>
                         </header>
