@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 
 interface Props {
     appName: string;
@@ -205,12 +205,12 @@ function Dashboard({ appName }: Props) {
                                     </p>
                                 </div>
 
-                                <button
-                                    type="button"
+                                <Link
+                                    href="/workspaces/create"
                                     className="rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-700"
                                 >
-                                    + Create Project
-                                </button>
+                                    + Create Workspace
+                                </Link>
                             </section>
 
                             {/* Statistics */}

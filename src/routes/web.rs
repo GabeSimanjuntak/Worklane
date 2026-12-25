@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{auth, dashboard, welcome};
+use crate::http::handlers::{auth, dashboard, welcome, workspaces};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -18,6 +18,10 @@ pub fn routes(route: &mut Router) {
     // Authenticated-only routes
     route.middleware(Authenticate).group(|route| {
         route.get("/dashboard", dashboard::index);
+
+        route.get("/workspaces/create", workspaces::show_create);
+        route.post("/workspaces", workspaces::store);
+
         route.post("/logout", auth::logout);
     });
 
