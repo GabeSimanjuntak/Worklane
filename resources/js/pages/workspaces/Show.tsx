@@ -20,6 +20,7 @@ export default function WorkspaceShow({ workspaceId, name, slug, description, ca
                             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600 font-bold text-white">
                                 W
                             </div>
+
                             <span className="text-xl font-bold">Worklane</span>
                         </Link>
 
@@ -35,17 +36,27 @@ export default function WorkspaceShow({ workspaceId, name, slug, description, ca
                     <div className="mt-3 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
                         <div>
                             <h1 className="text-3xl font-bold tracking-tight">{name}</h1>
+
                             <p className="mt-2 text-sm text-slate-500">Workspace overview and information.</p>
                         </div>
 
-                        {canEdit && (
+                        <div className="flex flex-wrap gap-3">
                             <Link
-                                href={`/workspaces/${workspaceId}/edit`}
-                                className="rounded-xl bg-violet-600 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-violet-700"
+                                href={`/workspaces/${workspaceId}/members`}
+                                className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
                             >
-                                Edit Workspace
+                                View Members
                             </Link>
-                        )}
+
+                            {canEdit && (
+                                <Link
+                                    href={`/workspaces/${workspaceId}/edit`}
+                                    className="rounded-xl bg-violet-600 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-violet-700"
+                                >
+                                    Edit Workspace
+                                </Link>
+                            )}
+                        </div>
                     </div>
 
                     <div className="mt-10 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
@@ -56,6 +67,7 @@ export default function WorkspaceShow({ workspaceId, name, slug, description, ca
 
                             <div>
                                 <h2 className="text-lg font-bold">{name}</h2>
+
                                 <p className="text-sm text-slate-400">Workspace ID: {workspaceId}</p>
                             </div>
                         </div>
@@ -65,6 +77,7 @@ export default function WorkspaceShow({ workspaceId, name, slug, description, ca
                                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                                     Workspace Name
                                 </p>
+
                                 <p className="mt-2 font-medium">{name}</p>
                             </div>
 
@@ -72,6 +85,7 @@ export default function WorkspaceShow({ workspaceId, name, slug, description, ca
                                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                                     Workspace Slug
                                 </p>
+
                                 <p className="mt-2 font-medium">{slug}</p>
                             </div>
 
@@ -79,6 +93,7 @@ export default function WorkspaceShow({ workspaceId, name, slug, description, ca
                                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                                     Description
                                 </p>
+
                                 <p className="mt-2 text-sm leading-6 text-slate-600">
                                     {description || 'No description provided.'}
                                 </p>

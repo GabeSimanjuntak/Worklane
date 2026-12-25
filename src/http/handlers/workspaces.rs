@@ -37,6 +37,21 @@ pub struct EditWorkspace {
     description: String,
 }
 
+#[laravel::input]
+#[validate(authenticated)]
+pub struct AddWorkspaceMember {
+    #[transform(lowercase)]
+    #[validate(required, email, max_length(255))]
+    email: String,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdateWorkspaceMemberRole {
+    #[validate(required, max_length(20))]
+    role: String,
+}
+
 // Display workspace creation page
 pub async fn show_create() -> Page {
     inertia::render("workspaces/Create", props! {})
@@ -170,4 +185,110 @@ pub async fn update_workspace(
     .await?;
 
     Ok(Redirect::to("/workspaces"))
+}
+
+// Display workspace members
+pub async fn members(Authenticated(user): Authenticated<User>, workspace: Workspace) -> laravel::Result<Page> {
+    user.authorize(WorkspacePolicy::view, &workspace).await?;
+
+    let members = workspace
+        .members()
+        .joined()
+        .query(|members| members.order_by(User::name))
+        .get()
+        .await?;
+
+    let can_manage_members = user.can(WorkspacePolicy::manage_members, &workspace).await?;
+
+    Ok(inertia::render(
+        "workspaces/Members",
+        props! {
+            workspaceId => workspace.id,
+            workspaceName => &workspace.name,
+            members,
+            canManageMembers => can_manage_members,
+        },
+    ))
+}
+
+// Add a registered user to the workspace
+pub async fn add_member(
+    Authenticated(user): Authenticated<User>,
+    workspace: Workspace,
+    Valid(input): Valid<AddWorkspaceMember>,
+) -> laravel::Result<Redirect> {
+    user.authorize(WorkspacePolicy::manage_members, &workspace).await?;
+
+    let member = User::first_where(User::email.eq(input.email.as_str())).await?;
+
+    let Some(member) = member else {
+        laravel::abort!(404, "No registered user found with that email.");
+    };
+
+    let already_member = workspace.members().joined().find(member.id).await?.is_some();
+
+    if already_member {
+        laravel::abort!(422, "This user is already a member of this workspace.");
+    }
+
+    workspace
+        .members()
+        .attach((&member, joined!(WorkspaceMember { role: "member" })))
+        .await?;
+
+    Ok(Redirect::back())
+}
+
+// Update a workspace member's role
+pub async fn update_member_role(
+    Authenticated(user): Authenticated<User>,
+    workspace: Workspace,
+    member: User,
+    Valid(input): Valid<UpdateWorkspaceMemberRole>,
+) -> laravel::Result<Redirect> {
+    user.authorize(WorkspacePolicy::manage_members, &workspace).await?;
+
+    if input.role != "owner" && input.role != "member" {
+        laravel::abort!(422, "Invalid workspace member role.");
+    }
+
+    let membership = workspace.members().joined().find(member.id).await?;
+
+    let Some(membership) = membership else {
+        laravel::abort!(404, "This user is not a member of this workspace.");
+    };
+
+    if membership.join.role == "owner" {
+        laravel::abort!(422, "Workspace owner roles cannot be changed here.");
+    }
+
+    workspace
+        .members()
+        .update_join_row(&member, joined!(WorkspaceMember { role: input.role }))
+        .await?;
+
+    Ok(Redirect::back())
+}
+
+// Remove a member from the workspace
+pub async fn remove_member(
+    Authenticated(user): Authenticated<User>,
+    workspace: Workspace,
+    member: User,
+) -> laravel::Result<Redirect> {
+    user.authorize(WorkspacePolicy::manage_members, &workspace).await?;
+
+    let membership = workspace.members().joined().find(member.id).await?;
+
+    let Some(membership) = membership else {
+        laravel::abort!(404, "This user is not a member of this workspace.");
+    };
+
+    if membership.join.role == "owner" {
+        laravel::abort!(422, "Workspace owners cannot be removed.");
+    }
+
+    workspace.members().detach(&member).await?;
+
+    Ok(Redirect::back())
 }

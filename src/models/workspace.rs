@@ -39,4 +39,14 @@ impl WorkspacePolicy {
             None => Ok(Access::deny("You are not a member of this workspace.")),
         }
     }
+
+    pub async fn manage_members(user: &User, workspace: &Workspace) -> laravel::Result<Access> {
+        let membership = user.workspaces().joined().find(workspace.id).await?;
+
+        match membership {
+            Some(member) if member.join.role == "owner" => Ok(Access::allow()),
+            Some(_) => Ok(Access::deny("Only workspace owners can manage members.")),
+            None => Ok(Access::deny("You are not a member of this workspace.")),
+        }
+    }
 }
