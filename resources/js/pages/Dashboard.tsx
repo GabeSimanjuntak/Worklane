@@ -115,6 +115,15 @@ function Dashboard({ appName }: Props) {
                                     Dashboard
                                 </a>
 
+                                {/* Menu Workspaces baru */}
+                                <Link
+                                    href="/workspaces"
+                                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
+                                >
+                                    <span>▣</span>
+                                    Workspaces
+                                </Link>
+
                                 {['My Tasks', 'Projects', 'Calendar', 'Team'].map((item) => (
                                     <div
                                         key={item}

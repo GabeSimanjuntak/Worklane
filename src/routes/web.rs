@@ -19,8 +19,11 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
         route.get("/dashboard", dashboard::index);
 
+        route.get("/workspaces", workspaces::index);
         route.get("/workspaces/create", workspaces::show_create);
+
         route.post("/workspaces", workspaces::store);
+        route.post("/workspaces/switch", workspaces::switch);
 
         route.post("/logout", auth::logout);
     });

@@ -21,15 +21,50 @@ pub struct NewWorkspace {
     description: Option<String>,
 }
 
+#[laravel::input]
+#[validate(authenticated)]
+pub struct SwitchWorkspace {
+    workspace_id: u64,
+}
+
 pub async fn show_create() -> Page {
     inertia::render("workspaces/Create", props! {})
 }
 
+pub async fn index(Authenticated(user): Authenticated<User>, session: Session) -> laravel::Result<Page> {
+    let workspaces = user
+        .workspaces()
+        .joined()
+        .query(|workspaces| workspaces.order_by(Workspace::name))
+        .get()
+        .await?;
+
+    let stored_active_id: Option<u64> = session.get("active_workspace_id");
+
+    let active_workspace_id = stored_active_id
+        .filter(|id| workspaces.iter().any(|workspace| workspace.id == *id))
+        .or_else(|| workspaces.first().map(|workspace| workspace.id));
+
+    match active_workspace_id {
+        Some(id) => session.put("active_workspace_id", id),
+        None => session.forget("active_workspace_id"),
+    }
+
+    Ok(inertia::render(
+        "workspaces/Index",
+        props! {
+            workspaces,
+            activeWorkspaceId => active_workspace_id,
+        },
+    ))
+}
+
 pub async fn store(
     Authenticated(user): Authenticated<User>,
+    session: Session,
     Valid(input): Valid<NewWorkspace>,
 ) -> laravel::Result<Redirect> {
-    db::transaction(async |_| {
+    let workspace_id = db::transaction(async |_| {
         let workspace = create!(Workspace {
             name: &input.name,
             slug: &input.slug,
@@ -41,9 +76,29 @@ pub async fn store(
             .attach((&workspace, joined!(WorkspaceMember { role: "owner" })))
             .await?;
 
-        Ok(())
+        Ok(workspace.id)
     })
     .await?;
 
-    Ok(Redirect::to("/dashboard"))
+    session.put("active_workspace_id", workspace_id);
+
+    Ok(Redirect::to("/workspaces"))
+}
+
+pub async fn switch(
+    Authenticated(user): Authenticated<User>,
+    session: Session,
+    Valid(input): Valid<SwitchWorkspace>,
+) -> laravel::Result<Redirect> {
+    let workspaces = user.workspaces().get().await?;
+
+    let is_member = workspaces.iter().any(|workspace| workspace.id == input.workspace_id);
+
+    if !is_member {
+        laravel::abort!(403, "You are not a member of this workspace.");
+    }
+
+    session.put("active_workspace_id", input.workspace_id);
+
+    Ok(Redirect::to("/workspaces"))
 }
