@@ -1,11 +1,11 @@
 use laravel::auth::Authenticated;
 use laravel::db;
 use laravel::inertia::{self, Page, props};
-use laravel::model::{create, joined};
+use laravel::model::{create, joined, update};
 use laravel::prelude::*;
 use laravel::validation::Valid;
 
-use crate::models::{User, Workspace, WorkspaceMember};
+use crate::models::{User, Workspace, WorkspaceMember, WorkspacePolicy};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -27,10 +27,22 @@ pub struct SwitchWorkspace {
     workspace_id: u64,
 }
 
+#[laravel::input]
+#[validate(authenticated)]
+pub struct EditWorkspace {
+    #[validate(required, max_length(120))]
+    name: String,
+
+    #[validate(max_length(2000))]
+    description: String,
+}
+
+// Display workspace creation page
 pub async fn show_create() -> Page {
     inertia::render("workspaces/Create", props! {})
 }
 
+// Display all workspaces belonging to authenticated user
 pub async fn index(Authenticated(user): Authenticated<User>, session: Session) -> laravel::Result<Page> {
     let workspaces = user
         .workspaces()
@@ -59,6 +71,7 @@ pub async fn index(Authenticated(user): Authenticated<User>, session: Session) -
     ))
 }
 
+// Create workspace and automatically assign creator as owner
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     session: Session,
@@ -85,6 +98,7 @@ pub async fn store(
     Ok(Redirect::to("/workspaces"))
 }
 
+// Switch active workspace
 pub async fn switch(
     Authenticated(user): Authenticated<User>,
     session: Session,
@@ -99,6 +113,61 @@ pub async fn switch(
     }
 
     session.put("active_workspace_id", input.workspace_id);
+
+    Ok(Redirect::to("/workspaces"))
+}
+
+// Display workspace detail
+pub async fn show(Authenticated(user): Authenticated<User>, workspace: Workspace) -> laravel::Result<Page> {
+    user.authorize(WorkspacePolicy::view, &workspace).await?;
+
+    let can_edit = user.can(WorkspacePolicy::update, &workspace).await?;
+
+    Ok(inertia::render(
+        "workspaces/Show",
+        props! {
+            workspaceId => workspace.id,
+            name => &workspace.name,
+            slug => &workspace.slug,
+            description => &workspace.description,
+            canEdit => can_edit,
+        },
+    ))
+}
+
+// Display workspace edit page
+pub async fn show_edit(Authenticated(user): Authenticated<User>, workspace: Workspace) -> laravel::Result<Page> {
+    user.authorize(WorkspacePolicy::update, &workspace).await?;
+
+    Ok(inertia::render(
+        "workspaces/Edit",
+        props! {
+            workspaceId => workspace.id,
+            name => &workspace.name,
+            slug => &workspace.slug,
+            description => &workspace.description,
+        },
+    ))
+}
+
+// Update workspace information
+pub async fn update_workspace(
+    Authenticated(user): Authenticated<User>,
+    mut workspace: Workspace,
+    Valid(input): Valid<EditWorkspace>,
+) -> laravel::Result<Redirect> {
+    user.authorize(WorkspacePolicy::update, &workspace).await?;
+
+    let description = match input.description.trim() {
+        "" => None,
+        value => Some(value.to_owned()),
+    };
+
+    update!(workspace {
+        name: input.name,
+        description,
+    })
+    .await?;
 
     Ok(Redirect::to("/workspaces"))
 }

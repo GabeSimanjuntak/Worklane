@@ -25,6 +25,11 @@ pub fn routes(route: &mut Router) {
         route.post("/workspaces", workspaces::store);
         route.post("/workspaces/switch", workspaces::switch);
 
+        // Workspace detail and edit
+        route.get("/workspaces/{workspace}", workspaces::show);
+        route.get("/workspaces/{workspace}/edit", workspaces::show_edit);
+        route.put("/workspaces/{workspace}", workspaces::update_workspace);
+
         route.post("/logout", auth::logout);
     });
 
