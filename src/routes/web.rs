@@ -33,8 +33,11 @@ pub fn routes(route: &mut Router) {
         route.get("/workspaces/{workspace}/members", workspaces::members);
         route.post("/workspaces/{workspace}/members", workspaces::add_member);
 
-        route.patch("/workspaces/{workspace}/members/{member}/role", workspaces::update_member_role,);
-        route.delete("/workspaces/{workspace}/members/{member}", workspaces::remove_member,);
+        route.patch(
+            "/workspaces/{workspace}/members/{user}/role",
+            workspaces::update_member_role,
+        );
+        route.delete("/workspaces/{workspace}/members/{user}", workspaces::remove_member);
 
         route.post("/logout", auth::logout);
     });
