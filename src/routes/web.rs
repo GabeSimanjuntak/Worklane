@@ -47,6 +47,19 @@ pub fn routes(route: &mut Router) {
             projects::update_status,
         );
         route.delete("/workspaces/{workspace}/projects/{project}", projects::destroy);
+        route.get("/workspaces/{workspace}/projects/{project}/members", projects::members);
+        route.post(
+            "/workspaces/{workspace}/projects/{project}/members",
+            projects::add_member,
+        );
+        route.patch(
+            "/workspaces/{workspace}/projects/{project}/members/{user}/manager",
+            projects::transfer_manager,
+        );
+        route.delete(
+            "/workspaces/{workspace}/projects/{project}/members/{user}",
+            projects::remove_member,
+        );
 
         route.post("/logout", auth::logout);
     });

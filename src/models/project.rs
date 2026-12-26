@@ -1,8 +1,8 @@
 use laravel::auth::{Access, policy};
-use laravel::model::{BelongsTo, model};
+use laravel::model::{BelongsTo, BelongsToMany, model};
 use laravel::time::Timestamp;
 
-use crate::models::{User, Workspace};
+use crate::models::{ProjectMember, User, Workspace};
 
 #[model]
 pub struct Project {
@@ -24,33 +24,76 @@ pub struct Project {
 
     #[belongs_to]
     pub created_by: BelongsTo<User>,
+
+    #[belongs_to_many]
+    pub members: BelongsToMany<User, ProjectMember>,
 }
 
 pub struct ProjectPolicy;
 
+// Shared authorization logic for project management
+impl ProjectPolicy {
+    async fn manage_access(user: &User, project: &Project) -> laravel::Result<Access> {
+        let workspace_membership = user.workspaces().joined().find(project.workspace_id).await?;
+
+        match workspace_membership {
+            Some(member) if member.join.role == "owner" => {
+                return Ok(Access::allow());
+            }
+            Some(_) => {}
+            None => {
+                return Ok(Access::deny("You are not a member of this workspace."));
+            }
+        }
+
+        let project_membership = user.projects().joined().find(project.id).await?;
+
+        match project_membership {
+            Some(member) if member.join.role == "project_manager" => Ok(Access::allow()),
+            Some(_) => Ok(Access::deny(
+                "Only the project manager or workspace owner can perform this action.",
+            )),
+            None => Ok(Access::deny("You are not a member of this project.")),
+        }
+    }
+}
+
 #[policy]
 impl ProjectPolicy {
-    pub async fn update(user: &User, project: &Project) -> laravel::Result<Access> {
-        let membership = user.workspaces().joined().find(project.workspace_id).await?;
+    // Allow workspace owners and assigned project members to view a project.
+    pub async fn view(user: &User, project: &Project) -> laravel::Result<Access> {
+        let workspace_membership = user.workspaces().joined().find(project.workspace_id).await?;
 
-        match membership {
-            Some(member) if member.join.role == "owner" || user.id == project.created_by_id => Ok(Access::allow()),
-            Some(_) => Ok(Access::deny(
-                "Only the workspace owner or project creator can edit this project.",
-            )),
-            None => Ok(Access::deny("You are not a member of this workspace.")),
+        match workspace_membership {
+            Some(member) if member.join.role == "owner" => {
+                return Ok(Access::allow());
+            }
+            Some(_) => {}
+            None => {
+                return Ok(Access::deny("You are not a member of this workspace."));
+            }
+        }
+
+        let project_membership = user.projects().joined().find(project.id).await?;
+
+        match project_membership {
+            Some(_) => Ok(Access::allow()),
+            None => Ok(Access::deny("You are not a member of this project.")),
         }
     }
 
-    pub async fn delete(user: &User, project: &Project) -> laravel::Result<Access> {
-        let membership = user.workspaces().joined().find(project.workspace_id).await?;
+    // Update project information and status.
+    pub async fn update(user: &User, project: &Project) -> laravel::Result<Access> {
+        Self::manage_access(user, project).await
+    }
 
-        match membership {
-            Some(member) if member.join.role == "owner" || user.id == project.created_by_id => Ok(Access::allow()),
-            Some(_) => Ok(Access::deny(
-                "Only the workspace owner or project creator can delete this project.",
-            )),
-            None => Ok(Access::deny("You are not a member of this workspace.")),
-        }
+    // Delete project.
+    pub async fn delete(user: &User, project: &Project) -> laravel::Result<Access> {
+        Self::manage_access(user, project).await
+    }
+
+    // Manage project members.
+    pub async fn manage_members(user: &User, project: &Project) -> laravel::Result<Access> {
+        Self::manage_access(user, project).await
     }
 }

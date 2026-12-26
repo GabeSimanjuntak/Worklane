@@ -58,6 +58,7 @@ export default function ProjectShow({
             preserveScroll: true,
         });
     };
+
     const deleteProject = () => {
         const confirmed = window.confirm(`Are you sure you want to delete "${name}"? This action cannot be undone.`);
 
@@ -110,22 +111,22 @@ export default function ProjectShow({
                             </span>
 
                             {canEdit && (
-                                <>
-                                    <Link
-                                        href={`/workspaces/${workspaceId}/projects/${projectId}/edit`}
-                                        className="rounded-xl bg-violet-600 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-violet-700"
-                                    >
-                                        Edit Project
-                                    </Link>
+                                <Link
+                                    href={`/workspaces/${workspaceId}/projects/${projectId}/edit`}
+                                    className="rounded-xl bg-violet-600 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-violet-700"
+                                >
+                                    Edit Project
+                                </Link>
+                            )}
 
-                                    <button
-                                        type="button"
-                                        onClick={deleteProject}
-                                        className="rounded-xl border border-red-200 bg-white px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50"
-                                    >
-                                        Delete Project
-                                    </button>
-                                </>
+                            {canEdit && (
+                                <button
+                                    type="button"
+                                    onClick={deleteProject}
+                                    className="rounded-xl border border-red-200 bg-white px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                                >
+                                    Delete Project
+                                </button>
                             )}
                         </div>
                     </div>
@@ -189,6 +190,15 @@ export default function ProjectShow({
                                 <p className="mt-2 text-sm leading-6 text-slate-600">
                                     {description || 'No description provided.'}
                                 </p>
+                            </div>
+
+                            <div className="sm:col-span-2">
+                                <Link
+                                    href={`/workspaces/${workspaceId}/projects/${projectId}/members`}
+                                    className="inline-flex rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                                >
+                                    View Project Members
+                                </Link>
                             </div>
 
                             {canEdit && (
