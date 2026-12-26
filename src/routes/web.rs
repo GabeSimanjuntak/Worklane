@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{auth, dashboard, welcome, workspaces};
+use crate::http::handlers::{auth, dashboard, projects, welcome, workspaces};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -18,10 +18,8 @@ pub fn routes(route: &mut Router) {
     // Authenticated-only routes
     route.middleware(Authenticate).group(|route| {
         route.get("/dashboard", dashboard::index);
-
         route.get("/workspaces", workspaces::index);
         route.get("/workspaces/create", workspaces::show_create);
-
         route.post("/workspaces", workspaces::store);
         route.post("/workspaces/switch", workspaces::switch);
 
@@ -29,15 +27,26 @@ pub fn routes(route: &mut Router) {
         route.get("/workspaces/{workspace}", workspaces::show);
         route.get("/workspaces/{workspace}/edit", workspaces::show_edit);
         route.put("/workspaces/{workspace}", workspaces::update_workspace);
-
         route.get("/workspaces/{workspace}/members", workspaces::members);
         route.post("/workspaces/{workspace}/members", workspaces::add_member);
-
         route.patch(
             "/workspaces/{workspace}/members/{user}/role",
             workspaces::update_member_role,
         );
         route.delete("/workspaces/{workspace}/members/{user}", workspaces::remove_member);
+
+        // Project management
+        route.get("/workspaces/{workspace}/projects/create", projects::show_create);
+        route.post("/workspaces/{workspace}/projects", projects::store);
+        route.get("/workspaces/{workspace}/projects", projects::index);
+        route.get("/workspaces/{workspace}/projects/{project}", projects::show);
+        route.get("/workspaces/{workspace}/projects/{project}/edit", projects::show_edit);
+        route.put("/workspaces/{workspace}/projects/{project}", projects::update_project);
+        route.patch(
+            "/workspaces/{workspace}/projects/{project}/status",
+            projects::update_status,
+        );
+        route.delete("/workspaces/{workspace}/projects/{project}", projects::destroy);
 
         route.post("/logout", auth::logout);
     });

@@ -1,8 +1,8 @@
 use laravel::auth::{Access, policy};
-use laravel::model::{BelongsToMany, model};
+use laravel::model::{BelongsToMany, HasMany, model};
 use laravel::time::Timestamp;
 
-use crate::models::{User, WorkspaceMember};
+use crate::models::{Project, User, WorkspaceMember};
 
 #[model]
 pub struct Workspace {
@@ -15,6 +15,9 @@ pub struct Workspace {
 
     #[belongs_to_many]
     pub members: BelongsToMany<User, WorkspaceMember>,
+
+    #[has_many]
+    pub projects: HasMany<Project>,
 }
 
 pub struct WorkspacePolicy;

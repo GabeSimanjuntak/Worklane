@@ -42,6 +42,20 @@ export default function WorkspaceShow({ workspaceId, name, slug, description, ca
 
                         <div className="flex flex-wrap gap-3">
                             <Link
+                                href={`/workspaces/${workspaceId}/projects`}
+                                className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                            >
+                                View Projects
+                            </Link>
+
+                            <Link
+                                href={`/workspaces/${workspaceId}/projects/create`}
+                                className="rounded-xl bg-violet-600 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-violet-700"
+                            >
+                                + Create Project
+                            </Link>
+
+                            <Link
                                 href={`/workspaces/${workspaceId}/members`}
                                 className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
                             >
@@ -51,7 +65,7 @@ export default function WorkspaceShow({ workspaceId, name, slug, description, ca
                             {canEdit && (
                                 <Link
                                     href={`/workspaces/${workspaceId}/edit`}
-                                    className="rounded-xl bg-violet-600 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-violet-700"
+                                    className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
                                 >
                                     Edit Workspace
                                 </Link>

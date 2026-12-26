@@ -1,9 +1,9 @@
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
-use laravel::model::{BelongsToMany, Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsToMany, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-use crate::models::{Workspace, WorkspaceMember};
+use crate::models::{Project, Workspace, WorkspaceMember};
 
 #[model]
 #[derive(Authenticatable)]
@@ -24,6 +24,9 @@ pub struct User {
 
     #[belongs_to_many]
     pub workspaces: BelongsToMany<Workspace, WorkspaceMember>,
+
+    #[has_many(foreign_key = "created_by_id")]
+    pub created_projects: HasMany<Project>,
 }
 
 #[factory(User)]
