@@ -1,4 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
 
 interface Props {
     workspaceId: number;
@@ -15,18 +16,23 @@ interface Props {
     assignedToName: string | null;
     canEdit: boolean;
     canAssign: boolean;
+    canUpdateStatus: boolean;
 }
 
 function getStatusStyle(status: string) {
     switch (status) {
         case 'todo':
             return 'bg-slate-100 text-slate-600';
+
         case 'in_progress':
             return 'bg-blue-50 text-blue-700';
+
         case 'in_review':
             return 'bg-amber-50 text-amber-700';
+
         case 'done':
             return 'bg-emerald-50 text-emerald-700';
+
         default:
             return 'bg-slate-100 text-slate-600';
     }
@@ -36,12 +42,16 @@ function getPriorityStyle(priority: string) {
     switch (priority) {
         case 'low':
             return 'bg-slate-100 text-slate-600';
+
         case 'medium':
             return 'bg-blue-50 text-blue-700';
+
         case 'high':
             return 'bg-orange-50 text-orange-700';
+
         case 'urgent':
             return 'bg-red-50 text-red-700';
+
         default:
             return 'bg-slate-100 text-slate-600';
     }
@@ -74,7 +84,20 @@ export default function TaskShow({
     assignedToName,
     canEdit,
     canAssign,
+    canUpdateStatus,
 }: Props) {
+    const statusForm = useForm({
+        status,
+    });
+
+    const updateStatus = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        statusForm.patch(`/workspaces/${workspaceId}/projects/${projectId}/tasks/${taskId}/status`, {
+            preserveScroll: true,
+        });
+    };
+
     return (
         <>
             <Head title={`${title} | Worklane`} />
@@ -109,14 +132,20 @@ export default function TaskShow({
                             <p className="mt-2 text-sm text-slate-500">Task details and information.</p>
                         </div>
 
-                        {canEdit && (
-                            <Link
-                                href={`/workspaces/${workspaceId}/projects/${projectId}/tasks/${taskId}/edit`}
-                                className="rounded-xl bg-violet-600 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-violet-700"
-                            >
-                                Edit Task
-                            </Link>
-                        )}
+                        <div className="flex flex-wrap items-center gap-3">
+                            <span className={`rounded-full px-4 py-2 text-xs font-semibold ${getStatusStyle(status)}`}>
+                                {formatLabel(status)}
+                            </span>
+
+                            {canEdit && (
+                                <Link
+                                    href={`/workspaces/${workspaceId}/projects/${projectId}/tasks/${taskId}/edit`}
+                                    className="rounded-xl bg-violet-600 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-violet-700"
+                                >
+                                    Edit Task
+                                </Link>
+                            )}
+                        </div>
                     </div>
 
                     <div className="mt-10 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
@@ -216,8 +245,44 @@ export default function TaskShow({
                             </div>
                         </div>
 
+                        {canUpdateStatus && (
+                            <div className="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-5">
+                                <h3 className="font-semibold text-slate-800">Update Task Status</h3>
+
+                                <p className="mt-1 text-sm text-slate-500">Update the progress of this task.</p>
+
+                                <form onSubmit={updateStatus} className="mt-4 flex flex-col gap-3 sm:flex-row">
+                                    <div className="flex-1">
+                                        <select
+                                            value={statusForm.data.status}
+                                            onChange={(event) => statusForm.setData('status', event.target.value)}
+                                            disabled={statusForm.processing}
+                                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-100 disabled:opacity-50"
+                                        >
+                                            <option value="todo">To Do</option>
+                                            <option value="in_progress">In Progress</option>
+                                            <option value="in_review">In Review</option>
+                                            <option value="done">Done</option>
+                                        </select>
+
+                                        {statusForm.errors.status && (
+                                            <p className="mt-2 text-sm text-red-600">{statusForm.errors.status}</p>
+                                        )}
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        disabled={statusForm.processing || statusForm.data.status === status}
+                                        className="rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        {statusForm.processing ? 'Updating...' : 'Update Status'}
+                                    </button>
+                                </form>
+                            </div>
+                        )}
+
                         {canAssign && (
-                            <div className="mt-8 rounded-xl border border-violet-100 bg-violet-50 p-4">
+                            <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50 p-4">
                                 <p className="text-sm font-semibold text-violet-800">Assignment Management</p>
 
                                 <p className="mt-1 text-sm text-violet-700">

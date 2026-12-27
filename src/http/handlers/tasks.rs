@@ -44,6 +44,13 @@ pub struct EditTask {
     due_date: Option<laravel::time::civil::Date>,
 }
 
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdateTaskStatus {
+    #[validate(required, max_length(20))]
+    status: String,
+}
+
 pub async fn index(
     Authenticated(user): Authenticated<User>,
     workspace: Workspace,
@@ -185,6 +192,10 @@ pub async fn show(
 
     let can_assign = user.can(TaskPolicy::assign, &task).await?;
 
+    let can_update_status = user
+    .can(TaskPolicy::update_status, &task)
+    .await?;
+
     Ok(inertia::render(
         "tasks/Show",
         props! {
@@ -202,6 +213,7 @@ pub async fn show(
             assignedToName => task.assigned_to.as_ref().map(|member| member.name.clone()),
             canEdit => can_edit,
             canAssign => can_assign,
+            canUpdateStatus => can_update_status,
         },
     ))
 }
@@ -299,4 +311,32 @@ pub async fn update_task(
     .await?;
 
     Ok(Redirect::route(show, (&workspace, &project, &task)))
+}
+
+pub async fn update_status(
+    Authenticated(user): Authenticated<User>,
+    workspace: Workspace,
+    project: Project,
+    mut task: Task,
+    Valid(input): Valid<UpdateTaskStatus>,
+) -> laravel::Result<Redirect> {
+    // Ensure the project belongs to the requested workspace.
+    if project.workspace_id != workspace.id || task.project_id != project.id {
+        laravel::abort!(404, "Task not found.");
+    }
+
+    // Only authorized users can update this task's status.
+    user.authorize(TaskPolicy::update_status, &task).await?;
+
+    // Accept only supported task statuses.
+    match input.status.as_str() {
+        "todo" | "in_progress" | "in_review" | "done" => {}
+        _ => {
+            laravel::abort!(422, "Invalid task status.");
+        }
+    }
+
+    update!(task { status: input.status }).await?;
+
+    Ok(Redirect::back())
 }
