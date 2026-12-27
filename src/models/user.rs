@@ -3,7 +3,7 @@ use laravel::hash::PasswordHash;
 use laravel::model::{BelongsToMany, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-use crate::models::{Project, ProjectMember, Workspace, WorkspaceMember};
+use crate::models::{Project, ProjectMember, Task, Workspace, WorkspaceMember};
 
 #[model]
 #[derive(Authenticatable)]
@@ -30,6 +30,12 @@ pub struct User {
 
     #[belongs_to_many]
     pub projects: BelongsToMany<Project, ProjectMember>,
+
+    #[has_many(foreign_key = "created_by_id")]
+    pub created_tasks: HasMany<Task>,
+
+    #[has_many(foreign_key = "assigned_to_id")]
+    pub assigned_tasks: HasMany<Task>,
 }
 
 #[factory(User)]
