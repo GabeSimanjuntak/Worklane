@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{auth, dashboard, projects, welcome, workspaces};
+use crate::http::handlers::{auth, dashboard, projects, tasks, welcome, workspaces};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -29,10 +29,7 @@ pub fn routes(route: &mut Router) {
         route.put("/workspaces/{workspace}", workspaces::update_workspace);
         route.get("/workspaces/{workspace}/members", workspaces::members);
         route.post("/workspaces/{workspace}/members", workspaces::add_member);
-        route.patch(
-            "/workspaces/{workspace}/members/{user}/role",
-            workspaces::update_member_role,
-        );
+        route.patch("/workspaces/{workspace}/members/{user}/role", workspaces::update_member_role);
         route.delete("/workspaces/{workspace}/members/{user}", workspaces::remove_member);
 
         // Project management
@@ -42,24 +39,20 @@ pub fn routes(route: &mut Router) {
         route.get("/workspaces/{workspace}/projects/{project}", projects::show);
         route.get("/workspaces/{workspace}/projects/{project}/edit", projects::show_edit);
         route.put("/workspaces/{workspace}/projects/{project}", projects::update_project);
-        route.patch(
-            "/workspaces/{workspace}/projects/{project}/status",
-            projects::update_status,
-        );
+        route.patch("/workspaces/{workspace}/projects/{project}/status", projects::update_status);
         route.delete("/workspaces/{workspace}/projects/{project}", projects::destroy);
         route.get("/workspaces/{workspace}/projects/{project}/members", projects::members);
-        route.post(
-            "/workspaces/{workspace}/projects/{project}/members",
-            projects::add_member,
-        );
-        route.patch(
-            "/workspaces/{workspace}/projects/{project}/members/{user}/manager",
-            projects::transfer_manager,
-        );
-        route.delete(
-            "/workspaces/{workspace}/projects/{project}/members/{user}",
-            projects::remove_member,
-        );
+        route.post("/workspaces/{workspace}/projects/{project}/members", projects::add_member);
+        route.patch("/workspaces/{workspace}/projects/{project}/members/{user}/manager", projects::transfer_manager);
+        route.delete("/workspaces/{workspace}/projects/{project}/members/{user}", projects::remove_member);
+
+        // Task management
+        route.get("/workspaces/{workspace}/projects/{project}/tasks/create", tasks::show_create);
+        route.post("/workspaces/{workspace}/projects/{project}/tasks", tasks::store);
+        route.get("/workspaces/{workspace}/projects/{project}/tasks", tasks::index);
+        route.get("/workspaces/{workspace}/projects/{project}/tasks/{task}", tasks::show);
+        route.get("/workspaces/{workspace}/projects/{project}/tasks/{task}/edit", tasks::show_edit);
+        route.put("/workspaces/{workspace}/projects/{project}/tasks/{task}", tasks::update_task);
 
         route.post("/logout", auth::logout);
     });

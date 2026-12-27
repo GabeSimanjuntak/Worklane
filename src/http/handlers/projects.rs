@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use laravel::validation::Valid;
 use std::collections::HashSet;
 
-use crate::models::{Project, ProjectMember, ProjectPolicy, User, Workspace, WorkspacePolicy};
+use crate::models::{Project, ProjectMember, ProjectPolicy, TaskPolicy, User, Workspace, WorkspacePolicy};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -98,6 +98,8 @@ pub async fn show(
 
     let can_edit = user.can(ProjectPolicy::update, &project).await?;
 
+    let can_create_task = user.can(TaskPolicy::create, &project).await?;
+
     Ok(inertia::render(
         "projects/Show",
         props! {
@@ -110,6 +112,7 @@ pub async fn show(
             status => &project.status,
             createdByName => &project.created_by.name,
             canEdit => can_edit,
+            canCreateTask => can_create_task,
         },
     ))
 }
