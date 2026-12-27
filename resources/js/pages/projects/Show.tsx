@@ -11,6 +11,7 @@ interface Props {
     status: string;
     createdByName: string;
     canEdit: boolean;
+    canCreateTask: boolean;
 }
 
 function getStatusStyle(status: string) {
@@ -46,6 +47,7 @@ export default function ProjectShow({
     status,
     createdByName,
     canEdit,
+    canCreateTask,
 }: Props) {
     const statusForm = useForm({
         status,
@@ -109,6 +111,15 @@ export default function ProjectShow({
                             >
                                 {formatStatus(status)}
                             </span>
+
+                            {canCreateTask && (
+                                <Link
+                                    href={`/workspaces/${workspaceId}/projects/${projectId}/tasks/create`}
+                                    className="rounded-xl bg-violet-600 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-violet-700"
+                                >
+                                    + Create Task
+                                </Link>
+                            )}
 
                             {canEdit && (
                                 <Link
@@ -200,6 +211,13 @@ export default function ProjectShow({
                                     View Project Members
                                 </Link>
                             </div>
+
+                            <Link
+                                href={`/workspaces/${workspaceId}/projects/${projectId}/tasks`}
+                                className="inline-flex rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-700"
+                            >
+                                View Tasks
+                            </Link>
 
                             {canEdit && (
                                 <div className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-5">
