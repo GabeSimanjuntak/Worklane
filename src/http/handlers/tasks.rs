@@ -1,7 +1,6 @@
 use laravel::auth::Authenticated;
 use laravel::inertia::{self, Page, props};
-use laravel::model::create;
-use laravel::model::update;
+use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::Valid;
 
@@ -49,6 +48,12 @@ pub struct EditTask {
 pub struct UpdateTaskStatus {
     #[validate(required, max_length(20))]
     status: String,
+}
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdateTaskPriority {
+    #[validate(required, max_length(20))]
+    priority: String,
 }
 
 pub async fn index(
@@ -192,8 +197,10 @@ pub async fn show(
 
     let can_assign = user.can(TaskPolicy::assign, &task).await?;
 
-    let can_update_status = user
-    .can(TaskPolicy::update_status, &task)
+    let can_update_status = user.can(TaskPolicy::update_status, &task).await?;
+
+    let can_update_priority = user
+    .can(TaskPolicy::update_priority, &task)
     .await?;
 
     Ok(inertia::render(
@@ -214,6 +221,7 @@ pub async fn show(
             canEdit => can_edit,
             canAssign => can_assign,
             canUpdateStatus => can_update_status,
+            canUpdatePriority => can_update_priority,
         },
     ))
 }
@@ -337,6 +345,37 @@ pub async fn update_status(
     }
 
     update!(task { status: input.status }).await?;
+
+    Ok(Redirect::back())
+}
+
+pub async fn update_priority(
+    Authenticated(user): Authenticated<User>,
+    workspace: Workspace,
+    project: Project,
+    mut task: Task,
+    Valid(input): Valid<UpdateTaskPriority>,
+) -> laravel::Result<Redirect> {
+    // Ensure the project and task belong together.
+    if project.workspace_id != workspace.id || task.project_id != project.id {
+        laravel::abort!(404, "Task not found.");
+    }
+
+    // Only workspace owners and project managers can update priority.
+    user.authorize(TaskPolicy::update_priority, &task).await?;
+
+    // Accept only supported task priorities.
+    match input.priority.as_str() {
+        "low" | "medium" | "high" | "urgent" => {}
+        _ => {
+            laravel::abort!(422, "Invalid task priority.");
+        }
+    }
+
+    update!(task {
+        priority: input.priority,
+    })
+    .await?;
 
     Ok(Redirect::back())
 }

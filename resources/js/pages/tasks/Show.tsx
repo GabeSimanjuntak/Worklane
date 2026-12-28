@@ -17,6 +17,7 @@ interface Props {
     canEdit: boolean;
     canAssign: boolean;
     canUpdateStatus: boolean;
+    canUpdatePriority: boolean;
 }
 
 function getStatusStyle(status: string) {
@@ -85,10 +86,22 @@ export default function TaskShow({
     canEdit,
     canAssign,
     canUpdateStatus,
+    canUpdatePriority,
 }: Props) {
     const statusForm = useForm({
         status,
     });
+    const priorityForm = useForm({
+        priority,
+    });
+
+    const updatePriority = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        priorityForm.patch(`/workspaces/${workspaceId}/projects/${projectId}/tasks/${taskId}/priority`, {
+            preserveScroll: true,
+        });
+    };
 
     const updateStatus = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -276,6 +289,41 @@ export default function TaskShow({
                                         className="rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                         {statusForm.processing ? 'Updating...' : 'Update Status'}
+                                    </button>
+                                </form>
+                            </div>
+                        )}
+                        {canUpdatePriority && (
+                            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-5">
+                                <h3 className="font-semibold text-slate-800">Update Task Priority</h3>
+
+                                <p className="mt-1 text-sm text-slate-500">Change the priority level of this task.</p>
+
+                                <form onSubmit={updatePriority} className="mt-4 flex flex-col gap-3 sm:flex-row">
+                                    <div className="flex-1">
+                                        <select
+                                            value={priorityForm.data.priority}
+                                            onChange={(event) => priorityForm.setData('priority', event.target.value)}
+                                            disabled={priorityForm.processing}
+                                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-100 disabled:opacity-50"
+                                        >
+                                            <option value="low">Low</option>
+                                            <option value="medium">Medium</option>
+                                            <option value="high">High</option>
+                                            <option value="urgent">Urgent</option>
+                                        </select>
+
+                                        {priorityForm.errors.priority && (
+                                            <p className="mt-2 text-sm text-red-600">{priorityForm.errors.priority}</p>
+                                        )}
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        disabled={priorityForm.processing || priorityForm.data.priority === priority}
+                                        className="rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        {priorityForm.processing ? 'Updating...' : 'Update Priority'}
                                     </button>
                                 </form>
                             </div>
