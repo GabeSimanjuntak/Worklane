@@ -81,6 +81,14 @@ pub fn routes(route: &mut Router) {
             "/workspaces/{workspace}/projects/{project}/tasks/{task}/status",
             tasks::update_status,
         );
+        route.patch(
+            "/workspaces/{workspace}/projects/{project}/tasks/{task}/priority",
+            tasks::update_priority,
+        );
+        route.delete(
+            "/workspaces/{workspace}/projects/{project}/tasks/{task}",
+            tasks::destroy,
+        );
 
         route.post("/logout", auth::logout);
     });

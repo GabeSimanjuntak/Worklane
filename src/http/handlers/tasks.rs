@@ -199,9 +199,9 @@ pub async fn show(
 
     let can_update_status = user.can(TaskPolicy::update_status, &task).await?;
 
-    let can_update_priority = user
-    .can(TaskPolicy::update_priority, &task)
-    .await?;
+    let can_update_priority = user.can(TaskPolicy::update_priority, &task).await?;
+
+    let can_delete = user.can(TaskPolicy::delete, &task).await?;
 
     Ok(inertia::render(
         "tasks/Show",
@@ -222,6 +222,7 @@ pub async fn show(
             canAssign => can_assign,
             canUpdateStatus => can_update_status,
             canUpdatePriority => can_update_priority,
+            canDelete => can_delete,
         },
     ))
 }
@@ -378,4 +379,25 @@ pub async fn update_priority(
     .await?;
 
     Ok(Redirect::back())
+}
+// Delete a task
+pub async fn destroy(
+    Authenticated(user): Authenticated<User>,
+    workspace: Workspace,
+    project: Project,
+    task: Task,
+) -> laravel::Result<Redirect> {
+    // Ensure the project and task belong to the requested workspace.
+    if project.workspace_id != workspace.id || task.project_id != project.id {
+        laravel::abort!(404, "Task not found.");
+    }
+
+    // Check whether the user is allowed to delete this task.
+    user.authorize(TaskPolicy::delete, &task).await?;
+
+    // Delete the task record.
+    task.delete().await?;
+
+    // Return to the project task listing.
+    Ok(Redirect::route(index, (&workspace, &project)))
 }

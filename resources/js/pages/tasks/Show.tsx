@@ -18,6 +18,7 @@ interface Props {
     canAssign: boolean;
     canUpdateStatus: boolean;
     canUpdatePriority: boolean;
+    canDelete: boolean;
 }
 
 function getStatusStyle(status: string) {
@@ -87,6 +88,7 @@ export default function TaskShow({
     canAssign,
     canUpdateStatus,
     canUpdatePriority,
+    canDelete,
 }: Props) {
     const statusForm = useForm({
         status,
@@ -94,6 +96,7 @@ export default function TaskShow({
     const priorityForm = useForm({
         priority,
     });
+    const deleteForm = useForm({});
 
     const updatePriority = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -109,6 +112,15 @@ export default function TaskShow({
         statusForm.patch(`/workspaces/${workspaceId}/projects/${projectId}/tasks/${taskId}/status`, {
             preserveScroll: true,
         });
+    };
+    const deleteTask = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        const confirmed = window.confirm(`Are you sure you want to delete "${title}"? This action cannot be undone.`);
+
+        if (!confirmed) return;
+
+        deleteForm.delete(`/workspaces/${workspaceId}/projects/${projectId}/tasks/${taskId}`);
     };
 
     return (
@@ -157,6 +169,17 @@ export default function TaskShow({
                                 >
                                     Edit Task
                                 </Link>
+                            )}
+                            {canDelete && (
+                                <form onSubmit={deleteTask}>
+                                    <button
+                                        type="submit"
+                                        disabled={deleteForm.processing}
+                                        className="rounded-xl bg-red-600 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        {deleteForm.processing ? 'Deleting...' : 'Delete Task'}
+                                    </button>
+                                </form>
                             )}
                         </div>
                     </div>
